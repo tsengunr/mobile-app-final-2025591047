@@ -1,0 +1,55 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:chrome_plate/models/category.dart';
+import 'package:chrome_plate/screens/main_screen.dart';
+import 'package:chrome_plate/services/meal_api.dart';
+
+class FakeMealApi extends MealApi {
+  int requestCount = 0;
+
+  @override
+  Future<List<Category>> fetchCategories() async {
+    requestCount++;
+
+    return const [
+      Category(
+        id: '1',
+        name: 'Chicken',
+        imageUrl: '',
+        description: 'Chicken recipes',
+      ),
+    ];
+  }
+}
+
+void main() {
+  testWidgets('Bottom navigation switches screens', (tester) async {
+    final api = FakeMealApi();
+
+    await tester.pumpWidget(MaterialApp(home: MainScreen(api: api)));
+
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('Chicken'), findsOneWidget);
+
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Search meals coming soon.'), findsOneWidget);
+
+    await tester.tap(find.text('Favorites'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your saved meals will appear here.'), findsOneWidget);
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chicken'), findsOneWidget);
+
+    // Categories should not be fetched again.
+    expect(api.requestCount, 1);
+  });
+}

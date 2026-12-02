@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 
-import 'screens/home_screen.dart';
+import 'screens/main_screen.dart';
 
 void main() {
-  runApp(const ChromePlate());
+  runApp(const ChromePlateApp());
 }
 
-class ChromePlate extends StatelessWidget {
-  const ChromePlate({super.key});
+class ChromePlateApp extends StatelessWidget {
+  const ChromePlateApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(home: HomeScreen());
+    return const MaterialApp(
+      title: 'Chrome Plate',
+      debugShowCheckedModeBanner: false,
+      home: MainScreen(),
+    );
   }
 }
