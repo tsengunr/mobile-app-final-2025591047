@@ -59,8 +59,8 @@ void main() {
     expect(find.text('Recipe Details'), findsOneWidget);
     expect(find.text('Category: Chicken'), findsOneWidget);
     expect(find.text('Area: Japanese'), findsOneWidget);
-    expect(find.text('• 200 g Chicken'), findsOneWidget);
-    expect(find.text('• 2 tbsp Soy Sauce'), findsOneWidget);
+    expect(find.text('200 g Chicken'), findsOneWidget);
+    expect(find.text('2 tbsp Soy Sauce'), findsOneWidget);
     expect(find.text('Cook the chicken.'), findsOneWidget);
   });
 

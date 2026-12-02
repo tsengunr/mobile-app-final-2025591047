@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/meal.dart';
 import '../services/meal_api.dart';
 import '../services/favorites_storage.dart';
+import '../theme/app_theme.dart';
 
 class MealDetailScreen extends StatefulWidget {
   final String mealId;
@@ -32,8 +33,9 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
 
   bool? _isFavorite;
   bool _isSaving = false;
-
   bool _isOpeningVideo = false;
+
+  final Set<int> _checkedIngredients = {};
 
   @override
   void initState() {
@@ -41,11 +43,13 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     _loadMeal();
   }
 
+  // Load the complete recipe.
   Future<void> _loadMeal() async {
     setState(() {
       _isLoading = true;
       _error = null;
       _isFavorite = null;
+      _checkedIngredients.clear();
     });
 
     try {
@@ -73,6 +77,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     }
   }
 
+  // Retrieve the saved favorite status.
   Future<void> _loadFavoriteStatus() async {
     setState(() {
       _isSaving = true;
@@ -105,6 +110,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     }
   }
 
+  // Add or remove the current recipe from favorites.
   Future<void> _toggleFavorite() async {
     final meal = _meal;
 
@@ -161,7 +167,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     }
   }
 
-  // Validate the recipe's YouTube URL.
+  // Validate YouTube video links.
   Uri? _getYoutubeUri(String? url) {
     if (url == null || url.trim().isEmpty) {
       return null;
@@ -194,7 +200,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     return null;
   }
 
-  // Open the tutorial using an external application.
+  // Open YouTube externally.
   Future<void> _openYoutube(Uri uri) async {
     if (_isOpeningVideo) {
       return;
@@ -231,32 +237,49 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     }
   }
 
+  // Update the ingredient preparation checklist.
+  void _toggleIngredient(int index, bool checked) {
+    setState(() {
+      if (checked) {
+        _checkedIngredients.add(index);
+      } else {
+        _checkedIngredients.remove(index);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Recipe Details'),
-        actions: [
-          if (_meal != null && !_isLoading && _error == null)
-            IconButton(
-              tooltip: _isFavorite == null
-                  ? 'Retry favorite status'
+    return Scaffold(appBar: _buildAppBar(), body: _buildBody());
+  }
+
+  AppBar _buildAppBar() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return AppBar(
+      title: const Text('Recipe Details'),
+      actions: [
+        if (_meal != null && !_isLoading && _error == null)
+          IconButton(
+            tooltip: _isFavorite == null
+                ? 'Retry favorite status'
+                : _isFavorite!
+                ? 'Remove from favorites'
+                : 'Add to favorites',
+            onPressed: _isSaving ? null : _toggleFavorite,
+            icon: Icon(
+              _isFavorite == null
+                  ? Icons.sync
                   : _isFavorite!
-                  ? 'Remove from favorites'
-                  : 'Add to favorites',
-              onPressed: _isSaving ? null : _toggleFavorite,
-              icon: Icon(
-                _isFavorite == null
-                    ? Icons.sync
-                    : _isFavorite!
-                    ? Icons.favorite
-                    : Icons.favorite_border,
-                color: _isFavorite == true ? Colors.red : null,
-              ),
+                  ? Icons.favorite
+                  : Icons.favorite_border,
+              color: _isFavorite == true
+                  ? (isDark ? AppTheme.darkFavorite : AppTheme.lightFavorite)
+                  : null,
             ),
-        ],
-      ),
-      body: _buildBody(),
+          ),
+        const SizedBox(width: AppTheme.spaceSm),
+      ],
     );
   }
 
@@ -287,97 +310,295 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     final youtubeUri = _getYoutubeUri(meal.youtubeUrl);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.spaceMd,
+        AppTheme.spaceSm,
+        AppTheme.spaceMd,
+        AppTheme.spaceXl,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildRecipeImage(meal),
+
+              const SizedBox(height: AppTheme.spaceLg),
+
+              _buildRecipeHeader(meal),
+
+              if (youtubeUri != null) ...[
+                const SizedBox(height: AppTheme.spaceLg),
+                _buildYoutubeCard(youtubeUri),
+              ],
+
+              const SizedBox(height: AppTheme.spaceMd),
+              const Divider(),
+              const SizedBox(height: AppTheme.spaceSm),
+
+              _buildIngredients(meal),
+
+              const SizedBox(height: AppTheme.spaceMd),
+              const Divider(),
+              const SizedBox(height: AppTheme.spaceSm),
+
+              _buildInstructions(meal),
+
+              const SizedBox(height: AppTheme.spaceXl),
+
+              Center(
+                child: Text(
+                  'RECIPE DATA PROVIDED BY THEMEALDB',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Responsive recipe photography.
+  Widget _buildRecipeImage(Meal meal) {
+    final colors = Theme.of(context).colorScheme;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = (constraints.maxWidth * 0.75)
+            .clamp(220.0, 340.0)
+            .toDouble();
+
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+          child: SizedBox(
             width: double.infinity,
-            height: 250,
-            child: meal.imageUrl.isEmpty
-                ? const Icon(Icons.restaurant, size: 64)
-                : Image.network(
-                    meal.imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return const Icon(Icons.broken_image, size: 64);
-                    },
-                  ),
+            height: height,
+            child: ColoredBox(
+              color: colors.surfaceContainerHighest,
+              child: meal.imageUrl.isEmpty
+                  ? _buildImageFallback(Icons.restaurant)
+                  : Image.network(
+                      meal.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return _buildImageFallback(Icons.broken_image_outlined);
+                      },
+                    ),
+            ),
           ),
+        );
+      },
+    );
+  }
 
-          const SizedBox(height: 16),
+  Widget _buildImageFallback(IconData icon) {
+    return Center(
+      child: Icon(
+        icon,
+        size: 64,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
 
-          Text(
-            meal.name,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
+  // Recipe name and metadata.
+  Widget _buildRecipeHeader(Meal meal) {
+    final textTheme = Theme.of(context).textTheme;
 
-          const SizedBox(height: 8),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('THE RECIPE COLLECTION', style: textTheme.labelSmall),
 
-          Text('Category: ${meal.category ?? 'Unknown'}'),
-          Text('Area: ${meal.area ?? 'Unknown'}'),
+        const SizedBox(height: AppTheme.spaceSm),
 
-          if (youtubeUri != null) ...[
-            const SizedBox(height: 20),
-            _buildYoutubeCard(youtubeUri),
-          ],
+        Text(meal.name, style: textTheme.headlineMedium),
 
-          const SizedBox(height: 16),
-          const Divider(),
+        const SizedBox(height: 12),
 
-          const Text(
-            'Ingredients',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-
-          const SizedBox(height: 8),
-
-          if (meal.ingredients.isEmpty) const Text('No ingredients available.'),
-
-          for (final ingredient in meal.ingredients)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text('• $ingredient'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _buildMetadataChip(
+              Icons.restaurant_menu,
+              'Category: ${meal.category ?? 'Unknown'}',
             ),
 
-          const SizedBox(height: 16),
-          const Divider(),
+            _buildMetadataChip(Icons.public, 'Area: ${meal.area ?? 'Unknown'}'),
+          ],
+        ),
+      ],
+    );
+  }
 
-          const Text(
-            'Instructions',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
+  Widget _buildMetadataChip(IconData icon, String label) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
-          const SizedBox(height: 8),
-
-          Text(
-            (meal.instructions ?? '').trim().isEmpty
-                ? 'No instructions available.'
-                : meal.instructions!,
-            style: const TextStyle(fontSize: 16, height: 1.5),
-          ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: colors.onSurfaceVariant),
+          const SizedBox(width: 6),
+          Flexible(child: Text(label, style: theme.textTheme.bodySmall)),
         ],
       ),
     );
   }
 
+  // Interactive ingredient preparation section.
+  Widget _buildIngredients(Meal meal) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    final total = meal.ingredients.length;
+    final prepared = _checkedIngredients.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('01 / PREPARATION', style: theme.textTheme.labelSmall),
+
+        const SizedBox(height: AppTheme.spaceSm),
+
+        Row(
+          children: [
+            Expanded(
+              child: Text('Ingredients', style: theme.textTheme.titleLarge),
+            ),
+
+            if (total > 0)
+              Text('$prepared/$total ready', style: theme.textTheme.bodySmall),
+          ],
+        ),
+
+        const SizedBox(height: 12),
+
+        if (total == 0)
+          Text('No ingredients available.', style: theme.textTheme.bodySmall)
+        else ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: prepared / total,
+              minHeight: 4,
+              backgroundColor: colors.surfaceContainerHighest,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (int index = 0; index < total; index++) ...[
+                  _buildIngredientItem(index, meal.ingredients[index]),
+
+                  if (index < total - 1)
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildIngredientItem(int index, String ingredient) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    final checked = _checkedIngredients.contains(index);
+
+    return CheckboxListTile(
+      value: checked,
+      onChanged: (value) {
+        _toggleIngredient(index, value ?? false);
+      },
+      controlAffinity: ListTileControlAffinity.leading,
+      activeColor: colors.primary,
+      checkColor: colors.onPrimary,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      title: Text(
+        ingredient,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          decoration: checked
+              ? TextDecoration.lineThrough
+              : TextDecoration.none,
+          color: checked ? colors.onSurfaceVariant : colors.onSurface,
+        ),
+      ),
+    );
+  }
+
+  // Cooking instructions.
+  Widget _buildInstructions(Meal meal) {
+    final textTheme = Theme.of(context).textTheme;
+
+    final instructions = (meal.instructions ?? '').trim();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('02 / COOKING', style: textTheme.labelSmall),
+
+        const SizedBox(height: AppTheme.spaceSm),
+
+        Text('Instructions', style: textTheme.titleLarge),
+
+        const SizedBox(height: 12),
+
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(AppTheme.spaceMd),
+            child: SizedBox(
+              width: double.infinity,
+              child: Text(
+                instructions.isEmpty
+                    ? 'No instructions available.'
+                    : instructions,
+                style: textTheme.bodyLarge?.copyWith(height: 1.7),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // External YouTube tutorial card.
   Widget _buildYoutubeCard(Uri uri) {
     return Material(
-      color: const Color(0xFF202226),
-      borderRadius: BorderRadius.circular(12),
+      color: AppTheme.charcoal,
+      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: _isOpeningVideo ? null : () => _openYoutube(uri),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppTheme.spaceMd),
           child: Row(
             children: [
               Container(
                 width: 48,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF0033),
-                  borderRadius: BorderRadius.circular(9),
+                  color: AppTheme.youtubeRed,
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                 ),
                 child: const Icon(
                   Icons.play_arrow,
@@ -386,7 +607,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                 ),
               ),
 
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
 
               Expanded(
                 child: Column(
@@ -395,17 +616,17 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                     Text(
                       _isOpeningVideo ? 'Opening video...' : 'Watch tutorial',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.darkText,
                         fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
 
                     const SizedBox(height: 4),
 
                     const Text(
-                      'Learn how to cook it on YouTube',
-                      style: TextStyle(color: Color(0xFFBFC3CA), fontSize: 12),
+                      'Follow along on YouTube',
+                      style: TextStyle(color: AppTheme.chrome, fontSize: 12),
                     ),
                   ],
                 ),
@@ -418,15 +639,15 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
+                    color: AppTheme.chrome,
                     strokeWidth: 2,
-                    color: Color(0xFFBFC3CA),
                   ),
                 )
               else
                 const Icon(
-                  Icons.open_in_new,
-                  color: Color(0xFFBFC3CA),
-                  size: 18,
+                  Icons.arrow_outward,
+                  color: AppTheme.chrome,
+                  size: 20,
                 ),
             ],
           ),
