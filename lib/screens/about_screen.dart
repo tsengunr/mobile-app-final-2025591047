@@ -1,85 +1,87 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  static const String studentName = 'Bayarsaikhan Tsenguun';
-  static const String studentId = '2025591047';
+  static const String studentName = 'YOUR NAME';
+  static const String studentId = 'YOUR STUDENT ID';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('About')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildBrandCard(),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppTheme.spaceMd),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildBrandCard(context),
 
-            const SizedBox(height: 28),
+                  const SizedBox(height: AppTheme.spaceXl),
 
-            _sectionTitle('01 / THE DEVELOPER'),
+                  _sectionLabel(context, '01 / THE DEVELOPER'),
 
-            const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
-            _buildDeveloperProfile(),
+                  _buildDeveloperProfile(context),
 
-            const SizedBox(height: 24),
-            const Divider(),
-            const SizedBox(height: 16),
+                  const SizedBox(height: AppTheme.spaceXl),
 
-            _sectionTitle('02 / THE PROJECT'),
+                  _sectionLabel(context, '02 / THE PROJECT'),
 
-            const SizedBox(height: 12),
+                  const SizedBox(height: AppTheme.spaceSm),
 
-            const Text(
-              'A recipe discovery application built to '
-              'explore the world of food through a simple '
-              'mobile experience.',
-              style: TextStyle(fontSize: 15, height: 1.5),
+                  Text(
+                    'Good food. Made simple.',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+
+                  const SizedBox(height: AppTheme.spaceSm),
+
+                  Text(
+                    'A recipe discovery application built '
+                    'to make exploring and preparing meals '
+                    'a little easier.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+
+                  const SizedBox(height: AppTheme.spaceLg),
+
+                  _buildProjectInfo(context),
+
+                  const SizedBox(height: AppTheme.spaceLg),
+
+                  const Divider(),
+
+                  _buildFooter(context),
+
+                  const SizedBox(height: AppTheme.spaceMd),
+                ],
+              ),
             ),
-
-            const SizedBox(height: 20),
-
-            _infoRow(
-              Icons.school_outlined,
-              'University',
-              'Kyungsung University',
-            ),
-
-            _infoRow(Icons.menu_book_outlined, 'Course', 'Mobile App Design'),
-
-            _infoRow(Icons.code, 'Built with', 'Flutter & Dart'),
-
-            _infoRow(Icons.storage_outlined, 'Recipe data', 'TheMealDB API'),
-
-            const SizedBox(height: 16),
-            const Divider(),
-            const SizedBox(height: 12),
-
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('BUSAN, SOUTH KOREA', style: TextStyle(fontSize: 10)),
-                Text('EST. 2026', style: TextStyle(fontSize: 10)),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildBrandCard() {
+  Widget _buildBrandCard(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF202226),
-        borderRadius: BorderRadius.circular(16),
+        color: AppTheme.charcoal,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        border: Border.all(color: AppTheme.darkBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,41 +92,60 @@ class AboutScreen extends StatelessWidget {
                 child: Text(
                   'INDEPENDENT STUDENT PROJECT',
                   style: TextStyle(
-                    color: Color(0xFFBFC3CA),
+                    color: AppTheme.chrome,
                     fontSize: 10,
                     letterSpacing: 1,
                   ),
                 ),
               ),
-              Icon(Icons.restaurant_menu, color: Color(0xFFBFC3CA), size: 28),
+
+              SizedBox(width: 8),
+
+              Text(
+                '2026',
+                style: TextStyle(color: AppTheme.chrome, fontSize: 11),
+              ),
             ],
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: AppTheme.spaceLg),
 
-          const Text(
-            'Chrome\nPlate.',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 38,
-              height: 1.05,
-              fontWeight: FontWeight.bold,
-              letterSpacing: -1.5,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Chrome\nPlate.',
+                      style: textTheme.displaySmall?.copyWith(
+                        color: AppTheme.darkText,
+                        height: 1.05,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    const Text(
+                      'Discover. Cook. Enjoy.',
+                      style: TextStyle(color: AppTheme.darkMuted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              _buildBrandGraphic(),
+            ],
           ),
 
-          const SizedBox(height: 12),
-
-          const Text(
-            'Discover. Cook. Enjoy.',
-            style: TextStyle(color: Color(0xFFBFC3CA), fontSize: 14),
-          ),
-
-          const SizedBox(height: 16),
+          const SizedBox(height: AppTheme.spaceLg),
 
           const Divider(color: Colors.white24),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: AppTheme.spaceSm),
 
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -132,14 +153,15 @@ class AboutScreen extends StatelessWidget {
               Text(
                 'RECIPE EXPLORER',
                 style: TextStyle(
-                  color: Color(0xFFBFC3CA),
+                  color: AppTheme.darkMuted,
                   fontSize: 10,
                   letterSpacing: 1,
                 ),
               ),
+
               Text(
                 'V1.0',
-                style: TextStyle(color: Color(0xFFBFC3CA), fontSize: 11),
+                style: TextStyle(color: AppTheme.chrome, fontSize: 11),
               ),
             ],
           ),
@@ -148,54 +170,187 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDeveloperProfile() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+  Widget _buildBrandGraphic() {
+    return Container(
+      width: 76,
+      height: 76,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: AppTheme.darkMuted),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(7),
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFF4F4F5),
+              Color(0xFF656A73),
+              Color(0xFFC5C8CE),
+              Color(0xFF555961),
+            ],
+          ),
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppTheme.darkElevated,
+            border: Border.all(color: AppTheme.chrome, width: 0.5),
+          ),
+          child: const Icon(
+            Icons.restaurant_menu,
+            size: 26,
+            color: AppTheme.chrome,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDeveloperProfile(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _buildProfileImage(context),
+
+            const SizedBox(width: 16),
+
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(studentName, style: theme.textTheme.titleLarge),
+
+                  const SizedBox(height: 4),
+
+                  Text('STUDENT DEVELOPER', style: theme.textTheme.labelSmall),
+
+                  const Divider(),
+
+                  Text(
+                    'Student ID: $studentId',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+
+                  const SizedBox(height: 4),
+
+                  Text(
+                    'Global IT Engineering',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileImage(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+      child: SizedBox(
+        width: 92,
+        height: 120,
+        child: ColoredBox(
+          color: colors.surfaceContainerHighest,
           child: Image.asset(
             'assets/images/profile.jpg',
-            width: 100,
-            height: 120,
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) {
-              return Container(
-                width: 100,
-                height: 120,
-                color: Colors.grey.shade300,
-                child: const Icon(
-                  Icons.person_outline,
-                  size: 48,
-                  color: Colors.grey,
-                ),
+              return Icon(
+                Icons.person_outline,
+                size: 44,
+                color: colors.onSurfaceVariant,
               );
             },
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildProjectInfo(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spaceMd),
+        child: Column(
+          children: [
+            _infoRow(
+              context,
+              Icons.school_outlined,
+              'University',
+              'Kyungsung University',
+            ),
+
+            const Divider(),
+
+            _infoRow(
+              context,
+              Icons.menu_book_outlined,
+              'Course',
+              'Mobile App Programming',
+            ),
+
+            const Divider(),
+
+            _infoRow(context, Icons.code, 'Built with', 'Flutter & Dart'),
+
+            const Divider(),
+
+            _infoRow(
+              context,
+              Icons.storage_outlined,
+              'Recipe data',
+              'TheMealDB API',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionLabel(BuildContext context, String label) {
+    return Text(label, style: Theme.of(context).textTheme.labelSmall);
+  }
+
+  Widget _infoRow(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value,
+  ) {
+    final theme = Theme.of(context);
+
+    return Row(
+      children: [
+        Icon(icon, size: 24, color: theme.colorScheme.onSurfaceVariant),
 
         const SizedBox(width: 16),
 
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                studentName,
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
+              Text(label, style: theme.textTheme.bodySmall),
 
-              SizedBox(height: 4),
+              const SizedBox(height: 2),
 
-              Text('Student developer', style: TextStyle(fontSize: 14)),
-
-              SizedBox(height: 10),
-
-              Text('Student ID: $studentId', style: TextStyle(fontSize: 13)),
-
-              SizedBox(height: 4),
-
-              Text('Global IT Engineering', style: TextStyle(fontSize: 13)),
+              Text(value, style: theme.textTheme.titleMedium),
             ],
           ),
         ),
@@ -203,41 +358,19 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
-  Widget _sectionTitle(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.bold,
-        letterSpacing: 1.5,
-      ),
-    );
-  }
+  Widget _buildFooter(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall;
 
-  Widget _infoRow(IconData icon, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12,
+        runSpacing: 8,
         children: [
-          Icon(icon, size: 24),
+          Text('BUSAN, SOUTH KOREA', style: style),
 
-          const SizedBox(width: 16),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: const TextStyle(fontSize: 12)),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          Text('EST. 2026', style: style),
         ],
       ),
     );

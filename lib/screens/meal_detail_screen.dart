@@ -5,6 +5,7 @@ import '../models/meal.dart';
 import '../services/meal_api.dart';
 import '../services/favorites_storage.dart';
 import '../theme/app_theme.dart';
+import '../widgets/screen_state.dart';
 
 class MealDetailScreen extends StatefulWidget {
   final String mealId;
@@ -285,20 +286,11 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingView();
     }
 
     if (_error != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(_error!),
-            const SizedBox(height: 12),
-            ElevatedButton(onPressed: _loadMeal, child: const Text('Retry')),
-          ],
-        ),
-      );
+      return ErrorView(message: _error!, onRetry: _loadMeal);
     }
 
     final meal = _meal;

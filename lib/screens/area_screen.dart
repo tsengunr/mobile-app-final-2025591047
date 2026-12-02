@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/meal.dart';
 import '../services/meal_api.dart';
 import '../theme/app_theme.dart';
+import '../widgets/screen_state.dart';
 import '../widgets/meal_card.dart';
 import '../widgets/section_header.dart';
 
@@ -120,22 +121,11 @@ class _AreaScreenState extends State<AreaScreen> {
 
   Widget _buildBody() {
     if (_isLoadingAreas) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingView();
     }
 
     if (_areasError != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(_areasError!),
-
-            const SizedBox(height: 12),
-
-            ElevatedButton(onPressed: _loadAreas, child: const Text('Retry')),
-          ],
-        ),
-      );
+      return ErrorView(message: _areasError!, onRetry: _loadAreas);
     }
 
     if (_areas.isEmpty) {
@@ -244,29 +234,14 @@ class _AreaScreenState extends State<AreaScreen> {
 
   Widget? _buildResultsState() {
     if (_isLoadingMeals) {
-      return const SizedBox(
-        height: 160,
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const SizedBox(height: 160, child: LoadingView());
     }
 
     if (_mealsError != null) {
-      return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Text(_mealsError!),
-
-            const SizedBox(height: 12),
-
-            ElevatedButton(
-              onPressed: () {
-                _loadMeals(_selectedArea!);
-              },
-              child: const Text('Retry'),
-            ),
-          ],
-        ),
+      return ErrorView(
+        message: _mealsError!,
+        onRetry: () => _loadMeals(_selectedArea!),
+        inline: true,
       );
     }
 

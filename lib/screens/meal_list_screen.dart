@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/meal.dart';
 import '../services/meal_api.dart';
 import '../theme/app_theme.dart';
+import '../widgets/screen_state.dart';
 import '../widgets/meal_card.dart';
 import '../widgets/section_header.dart';
 
@@ -79,22 +80,11 @@ class _MealListScreenState extends State<MealListScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingView();
     }
 
     if (_error != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(_error!),
-
-            const SizedBox(height: 12),
-
-            ElevatedButton(onPressed: _loadMeals, child: const Text('Retry')),
-          ],
-        ),
-      );
+      return ErrorView(message: _error!, onRetry: _loadMeals);
     }
 
     return RefreshIndicator(
