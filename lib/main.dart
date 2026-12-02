@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'screens/main_screen.dart';
 import 'services/meal_api.dart';
 import 'services/theme_storage.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,21 +72,8 @@ class _ChromePlateAppState extends State<ChromePlateApp> {
       title: 'Chrome Plate',
       debugShowCheckedModeBanner: false,
 
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF68727D),
-          brightness: Brightness.light,
-        ),
-      ),
-
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFBFC3CA),
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
 
       themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
 
