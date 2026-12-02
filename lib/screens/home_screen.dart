@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../models/category.dart';
+import '../models/meal.dart';
 import '../services/meal_api.dart';
 import 'meal_list_screen.dart';
+import 'meal_detail_screen.dart';
 import 'about_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -20,6 +22,8 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Category> _categories = [];
   bool _isLoading = true;
   String? _error;
+
+  bool _isRandomLoading = false;
 
   @override
   void initState() {
@@ -54,6 +58,52 @@ class _HomeScreenState extends State<HomeScreen> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _openRandomMeal() async {
+    if (_isRandomLoading) {
+      return;
+    }
+
+    setState(() {
+      _isRandomLoading = true;
+    });
+
+    final Meal meal;
+
+    try {
+      meal = await _api.fetchRandomMeal();
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Failed to load a random meal.'),
+          action: SnackBarAction(label: 'Retry', onPressed: _openRandomMeal),
+        ),
+      );
+
+      return;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRandomLoading = false;
+        });
+      }
+    }
+
+    if (!mounted) {
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MealDetailScreen(mealId: meal.id, api: _api),
+      ),
+    );
   }
 
   @override
@@ -103,14 +153,102 @@ class _HomeScreenState extends State<HomeScreen> {
       return const Center(child: Text('No categories found.'));
     }
 
-    return GridView.builder(
+    return ListView(
       padding: const EdgeInsets.all(12),
+      children: [
+        _buildRandomMealCard(),
+
+        const SizedBox(height: 20),
+
+        const Text(
+          'Categories',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+
+        const SizedBox(height: 12),
+
+        _buildCategoryGrid(),
+      ],
+    );
+  }
+
+  Widget _buildRandomMealCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF202226),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'DISCOVER SOMETHING NEW',
+            style: TextStyle(
+              color: Color(0xFFBFC3CA),
+              fontSize: 10,
+              letterSpacing: 1.5,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          const Text(
+            'Not sure what to cook?',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 6),
+
+          const Text(
+            'Let chance choose your next meal.',
+            style: TextStyle(color: Color(0xFFBFC3CA)),
+          ),
+
+          const SizedBox(height: 16),
+
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _isRandomLoading ? null : _openRandomMeal,
+              icon: _isRandomLoading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.shuffle),
+              label: Text(_isRandomLoading ? 'Discovering...' : 'Surprise me'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE4E5E8),
+                foregroundColor: const Color(0xFF202226),
+                disabledForegroundColor: Colors.white70,
+                disabledBackgroundColor: Colors.white24,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryGrid() {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       itemCount: _categories.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 1.1,
+        mainAxisExtent: 150,
       ),
       itemBuilder: (context, index) {
         final category = _categories[index];
@@ -142,7 +280,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             },
                           ),
                   ),
+
                   const SizedBox(height: 8),
+
                   Text(category.name, textAlign: TextAlign.center),
                 ],
               ),

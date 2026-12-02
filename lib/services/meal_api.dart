@@ -94,4 +94,17 @@ class MealApi {
 
     return _parseMeals(data);
   }
+
+  // Fetch a randomly selected recipe.
+  Future<Meal> fetchRandomMeal() async {
+    final data = await _getJson('random.php');
+
+    final meals = _parseMeals(data);
+
+    if (meals.isEmpty) {
+      throw Exception('No random meal found');
+    }
+
+    return meals.first;
+  }
 }
