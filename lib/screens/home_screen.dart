@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/category.dart';
 import '../services/meal_api.dart';
+import 'meal_list_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.api});
@@ -100,24 +101,36 @@ class _HomeScreenState extends State<HomeScreen> {
         final category = _categories[index];
 
         return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              children: [
-                Expanded(
-                  child: category.imageUrl.isEmpty
-                      ? const Icon(Icons.restaurant)
-                      : Image.network(
-                          category.imageUrl,
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) {
-                            return const Icon(Icons.broken_image);
-                          },
-                        ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      MealListScreen(categoryName: category.name, api: _api),
                 ),
-                const SizedBox(height: 8),
-                Text(category.name, textAlign: TextAlign.center),
-              ],
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: category.imageUrl.isEmpty
+                        ? const Icon(Icons.restaurant)
+                        : Image.network(
+                            category.imageUrl,
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) {
+                              return const Icon(Icons.broken_image);
+                            },
+                          ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(category.name, textAlign: TextAlign.center),
+                ],
+              ),
             ),
           ),
         );
