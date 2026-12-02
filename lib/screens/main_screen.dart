@@ -17,19 +17,34 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
 
-  late final List<Widget> _screens = [
-    HomeScreen(api: widget.api),
-    SearchScreen(api: widget.api),
-    const FavoritesScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: _screens),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          TickerMode(
+            enabled: _selectedIndex == 0,
+            child: HomeScreen(api: widget.api),
+          ),
+          TickerMode(
+            enabled: _selectedIndex == 1,
+            child: SearchScreen(api: widget.api),
+          ),
+          TickerMode(
+            enabled: _selectedIndex == 2,
+            child: FavoritesScreen(
+              api: widget.api,
+              isActive: _selectedIndex == 2,
+            ),
+          ),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) {
+          FocusScope.of(context).unfocus();
+
           setState(() {
             _selectedIndex = index;
           });

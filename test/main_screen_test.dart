@@ -34,19 +34,37 @@ void main() {
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text('Chicken'), findsOneWidget);
 
-    await tester.tap(find.text('Search'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Search'),
+      ),
+    );
+
     await tester.pumpAndSettle();
 
     expect(find.text('Enter a meal name to search.'), findsOneWidget);
 
     expect(find.byType(TextField), findsOneWidget);
 
-    await tester.tap(find.text('Favorites'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Favorites'),
+      ),
+    );
+
     await tester.pumpAndSettle();
 
-    expect(find.text('Your saved meals will appear here.'), findsOneWidget);
+    expect(find.text('No favorites yet.'), findsOneWidget);
 
-    await tester.tap(find.text('Home'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Home'),
+      ),
+    );
+
     await tester.pumpAndSettle();
 
     expect(find.text('Chicken'), findsOneWidget);
