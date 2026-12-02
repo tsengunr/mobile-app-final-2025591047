@@ -37,7 +37,9 @@ void main() {
     await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Search meals coming soon.'), findsOneWidget);
+    expect(find.text('Enter a meal name to search.'), findsOneWidget);
+
+    expect(find.byType(TextField), findsOneWidget);
 
     await tester.tap(find.text('Favorites'));
     await tester.pumpAndSettle();
@@ -48,8 +50,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Chicken'), findsOneWidget);
-
-    // Categories should not be fetched again.
     expect(api.requestCount, 1);
   });
 }

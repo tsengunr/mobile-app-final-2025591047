@@ -19,7 +19,7 @@ class _MainScreenState extends State<MainScreen> {
 
   late final List<Widget> _screens = [
     HomeScreen(api: widget.api),
-    const SearchScreen(),
+    SearchScreen(api: widget.api),
     const FavoritesScreen(),
   ];
 
