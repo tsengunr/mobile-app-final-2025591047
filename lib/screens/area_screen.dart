@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../models/meal.dart';
 import '../services/meal_api.dart';
+import '../theme/app_theme.dart';
+import '../widgets/meal_card.dart';
+import '../widgets/section_header.dart';
+
 import 'meal_detail_screen.dart';
 
 class AreaScreen extends StatefulWidget {
@@ -97,6 +101,15 @@ class _AreaScreenState extends State<AreaScreen> {
     }
   }
 
+  void _openMeal(Meal meal) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MealDetailScreen(mealId: meal.id, api: _api),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -116,7 +129,9 @@ class _AreaScreenState extends State<AreaScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(_areasError!),
+
             const SizedBox(height: 12),
+
             ElevatedButton(onPressed: _loadAreas, child: const Text('Retry')),
           ],
         ),
@@ -127,108 +142,123 @@ class _AreaScreenState extends State<AreaScreen> {
       return const Center(child: Text('No cuisines available.'));
     }
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(),
+    final resultsState = _buildResultsState();
 
-              const SizedBox(height: 20),
+    return ListView.builder(
+      padding: const EdgeInsets.all(AppTheme.spaceMd),
 
-              const Text(
-                'Select an area',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
+      itemCount: resultsState != null ? 2 : _meals.length + 1,
 
-              const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return _buildHeader();
+        }
 
-              _buildDropdown(),
-            ],
-          ),
-        ),
+        if (resultsState != null) {
+          return resultsState;
+        }
 
-        Expanded(child: _buildResults()),
-      ],
+        final meal = _meals[index - 1];
+
+        return MealCard(meal: meal, onTap: () => _openMeal(meal));
+      },
     );
   }
 
   Widget _buildHeader() {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(
+          label: 'THE WORLD ON A PLATE',
+          title: 'A world of flavors.',
+          subtitle: 'Explore recipes by their origin.',
+        ),
+
+        const SizedBox(height: AppTheme.spaceLg),
+
+        Text('Select an area', style: textTheme.titleMedium),
+
+        const SizedBox(height: AppTheme.spaceSm),
+
+        _buildDropdown(),
+
+        const SizedBox(height: AppTheme.spaceLg),
+
+        if (_meals.isNotEmpty && !_isLoadingMeals && _mealsError == null) ...[
+          Text('${_meals.length} meals found', style: textTheme.bodySmall),
+
+          const SizedBox(height: 12),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildDropdown() {
+    final colors = Theme.of(context).colorScheme;
+
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFF202226),
-        borderRadius: BorderRadius.circular(16),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        border: Border.all(color: colors.outlineVariant),
       ),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Icon(Icons.public, color: Color(0xFFBFC3CA), size: 28),
+          Icon(Icons.public, color: colors.onSurfaceVariant),
 
-          SizedBox(height: 12),
+          const SizedBox(width: 12),
 
-          Text(
-            'A world of flavors.',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: _selectedArea,
+                hint: const Text('Choose a cuisine'),
+                isExpanded: true,
+                borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+
+                items: _areas.map((area) {
+                  return DropdownMenuItem<String>(
+                    value: area,
+                    child: Text(area, overflow: TextOverflow.ellipsis),
+                  );
+                }).toList(),
+
+                onChanged: _isLoadingMeals
+                    ? null
+                    : (area) {
+                        if (area != null) {
+                          _loadMeals(area);
+                        }
+                      },
+              ),
             ),
-          ),
-
-          SizedBox(height: 6),
-
-          Text(
-            'Explore recipes by their origin.',
-            style: TextStyle(color: Color(0xFFBFC3CA)),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildDropdown() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: _selectedArea,
-          hint: const Text('Choose a cuisine'),
-          isExpanded: true,
-          items: _areas.map((area) {
-            return DropdownMenuItem<String>(value: area, child: Text(area));
-          }).toList(),
-          onChanged: _isLoadingMeals
-              ? null
-              : (area) {
-                  if (area != null) {
-                    _loadMeals(area);
-                  }
-                },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildResults() {
+  Widget? _buildResultsState() {
     if (_isLoadingMeals) {
-      return const Center(child: CircularProgressIndicator());
+      return const SizedBox(
+        height: 160,
+        child: Center(child: CircularProgressIndicator()),
+      );
     }
 
     if (_mealsError != null) {
-      return Center(
+      return Padding(
+        padding: const EdgeInsets.all(24),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(_mealsError!),
+
             const SizedBox(height: 12),
+
             ElevatedButton(
               onPressed: () {
                 _loadMeals(_selectedArea!);
@@ -241,63 +271,38 @@ class _AreaScreenState extends State<AreaScreen> {
     }
 
     if (_selectedArea == null) {
-      return const Center(child: Text('Choose a cuisine to explore meals.'));
+      return _buildEmptyState(
+        Icons.public,
+        'Choose a cuisine to explore meals.',
+      );
     }
 
     if (_meals.isEmpty) {
-      return const Center(child: Text('No meals found.'));
+      return _buildEmptyState(Icons.restaurant_menu, 'No meals found.');
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Text(
-            '${_meals.length} meals found',
-            style: const TextStyle(fontSize: 13),
-          ),
-        ),
+    // Returning null means recipes are available.
+    return null;
+  }
 
-        Expanded(
-          child: ListView.builder(
-            itemCount: _meals.length,
-            itemBuilder: (context, index) {
-              final meal = _meals[index];
+  Widget _buildEmptyState(IconData icon, String message) {
+    final theme = Theme.of(context);
 
-              return Card(
-                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                child: ListTile(
-                  leading: SizedBox(
-                    width: 60,
-                    height: 60,
-                    child: meal.imageUrl.isEmpty
-                        ? const Icon(Icons.restaurant)
-                        : Image.network(
-                            meal.imageUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Icon(Icons.broken_image);
-                            },
-                          ),
-                  ),
-                  title: Text(meal.name),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            MealDetailScreen(mealId: meal.id, api: _api),
-                      ),
-                    );
-                  },
-                ),
-              );
-            },
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
+      child: Column(
+        children: [
+          Icon(icon, size: 52, color: theme.colorScheme.onSurfaceVariant),
+
+          const SizedBox(height: 16),
+
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium,
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

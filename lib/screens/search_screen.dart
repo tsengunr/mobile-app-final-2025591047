@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../models/meal.dart';
 import '../services/meal_api.dart';
+import '../theme/app_theme.dart';
+import '../widgets/meal_card.dart';
+import '../widgets/section_header.dart';
+
 import 'meal_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -19,6 +23,7 @@ class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
 
   List<Meal> _meals = [];
+
   bool _isLoading = false;
   String? _error;
   String _lastQuery = '';
@@ -42,6 +47,7 @@ class _SearchScreenState extends State<SearchScreen> {
         _error = null;
         _lastQuery = '';
       });
+
       return;
     }
 
@@ -77,35 +83,64 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
+  void _openMeal(Meal meal) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MealDetailScreen(mealId: meal.id, api: _api),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Search')),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(12),
-            child: TextField(
-              controller: _controller,
-              enabled: !_isLoading,
-              textInputAction: TextInputAction.search,
-              onSubmitted: _search,
-              decoration: InputDecoration(
-                labelText: 'Meal name',
-                hintText: 'Enter meal name',
-                border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  tooltip: 'Search meals',
-                  onPressed: _isLoading
-                      ? null
-                      : () => _search(_controller.text),
-                  icon: const Icon(Icons.search),
-                ),
-              ),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!keyboardVisible) ...[
+                  const SectionHeader(
+                    label: 'THE RECIPE INDEX',
+                    title: 'Find your flavor.',
+                    subtitle: 'Discover recipes by their name.',
+                  ),
+
+                  const SizedBox(height: AppTheme.spaceLg),
+                ],
+
+                _buildSearchField(),
+              ],
             ),
           ),
+
           Expanded(child: _buildResults()),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSearchField() {
+    return TextField(
+      controller: _controller,
+      enabled: !_isLoading,
+      textInputAction: TextInputAction.search,
+      onSubmitted: _search,
+      decoration: InputDecoration(
+        labelText: 'Meal name',
+        hintText: 'Enter meal name',
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: IconButton(
+          tooltip: 'Search meals',
+          onPressed: _isLoading ? null : () => _search(_controller.text),
+          icon: const Icon(Icons.arrow_forward),
+        ),
       ),
     );
   }
@@ -121,7 +156,9 @@ class _SearchScreenState extends State<SearchScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(_error!),
+
             const SizedBox(height: 12),
+
             ElevatedButton(
               onPressed: () => _search(_lastQuery),
               child: const Text('Retry'),
@@ -132,48 +169,75 @@ class _SearchScreenState extends State<SearchScreen> {
     }
 
     if (_lastQuery.isEmpty) {
-      return const Center(child: Text('Enter a meal name to search.'));
+      return _buildEmptyState(
+        Icons.search,
+        'Enter a meal name to search.',
+        'Your next favorite recipe is waiting.',
+      );
     }
 
     if (_meals.isEmpty) {
-      return const Center(child: Text('No meals found.'));
+      return _buildEmptyState(
+        Icons.search_off,
+        'No meals found.',
+        'Try searching for a different meal.',
+      );
     }
 
     return ListView.builder(
-      itemCount: _meals.length,
-      itemBuilder: (context, index) {
-        final meal = _meals[index];
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
 
-        return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: ListTile(
-            leading: SizedBox(
-              width: 60,
-              height: 60,
-              child: meal.imageUrl.isEmpty
-                  ? const Icon(Icons.restaurant)
-                  : Image.network(
-                      meal.imageUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(Icons.broken_image);
-                      },
-                    ),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+
+      itemCount: _meals.length + 1,
+
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              '${_meals.length} results for "$_lastQuery"',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
-            title: Text(meal.name),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      MealDetailScreen(mealId: meal.id, api: _api),
-                ),
-              );
-            },
-          ),
-        );
+          );
+        }
+
+        final meal = _meals[index - 1];
+
+        return MealCard(meal: meal, onTap: () => _openMeal(meal));
       },
+    );
+  }
+
+  Widget _buildEmptyState(IconData icon, String title, String subtitle) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 52, color: theme.colorScheme.onSurfaceVariant),
+
+            const SizedBox(height: 16),
+
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
+
+            const SizedBox(height: 6),
+
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

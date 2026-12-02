@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../models/meal.dart';
 import '../services/meal_api.dart';
+import '../theme/app_theme.dart';
+import '../widgets/meal_card.dart';
+import '../widgets/section_header.dart';
+
 import 'meal_detail_screen.dart';
 
 class MealListScreen extends StatefulWidget {
@@ -56,6 +60,15 @@ class _MealListScreenState extends State<MealListScreen> {
     }
   }
 
+  void _openMeal(Meal meal) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MealDetailScreen(mealId: meal.id, api: _api),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -75,7 +88,9 @@ class _MealListScreenState extends State<MealListScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(_error!),
+
             const SizedBox(height: 12),
+
             ElevatedButton(onPressed: _loadMeals, child: const Text('Retry')),
           ],
         ),
@@ -84,56 +99,43 @@ class _MealListScreenState extends State<MealListScreen> {
 
     return RefreshIndicator(
       onRefresh: () => _loadMeals(refresh: true),
-      child: _meals.isEmpty
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: const [
-                SizedBox(
-                  height: 160,
-                  child: Center(child: Text('No meals found.')),
-                ),
-              ],
-            )
-          : ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: _meals.length,
-              itemBuilder: (context, index) {
-                final meal = _meals[index];
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppTheme.spaceMd),
 
-                return Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  child: ListTile(
-                    leading: SizedBox(
-                      width: 60,
-                      height: 60,
-                      child: meal.imageUrl.isEmpty
-                          ? const Icon(Icons.restaurant)
-                          : Image.network(
-                              meal.imageUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return const Icon(Icons.broken_image);
-                              },
-                            ),
-                    ),
-                    title: Text(meal.name),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              MealDetailScreen(mealId: meal.id, api: _api),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
+        itemCount: _meals.isEmpty ? 2 : _meals.length + 1,
+
+        itemBuilder: (context, index) {
+          // The first item is the editorial heading.
+          if (index == 0) {
+            return _buildHeader();
+          }
+
+          if (_meals.isEmpty) {
+            return const SizedBox(
+              height: 160,
+              child: Center(child: Text('No meals found.')),
+            );
+          }
+
+          final meal = _meals[index - 1];
+
+          return MealCard(meal: meal, onTap: () => _openMeal(meal));
+        },
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppTheme.spaceLg),
+      child: SectionHeader(
+        label:
+            'THE COLLECTION / '
+            '${widget.categoryName.toUpperCase()}',
+        title: '${widget.categoryName} recipes.',
+        subtitle: '${_meals.length} recipes found',
+      ),
     );
   }
 }
