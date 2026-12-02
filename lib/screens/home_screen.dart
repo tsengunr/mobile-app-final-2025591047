@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../models/category.dart';
 import '../models/meal.dart';
 import '../services/meal_api.dart';
+import '../theme/app_theme.dart';
+import '../widgets/category_card.dart';
+
 import 'meal_list_screen.dart';
 import 'meal_detail_screen.dart';
 import 'about_screen.dart';
@@ -39,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadCategories();
   }
 
+  // Category loading and refreshing.
   Future<void> _loadCategories({bool refresh = false}) async {
     setState(() {
       _isLoading = !refresh;
@@ -68,6 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // Theme switching.
   Future<void> _changeTheme(bool value) async {
     final callback = widget.onThemeChanged;
 
@@ -88,6 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // Random recipe discovery.
   Future<void> _openRandomMeal() async {
     if (_isRandomLoading) {
       return;
@@ -134,53 +140,72 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openCategory(Category category) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            MealListScreen(categoryName: category.name, api: _api),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Chrome Plate'),
-        actions: [
-          Tooltip(
-            message: 'Dark mode',
-            child: Switch(
-              value: widget.isDarkMode,
-              onChanged: widget.onThemeChanged == null ? null : _changeTheme,
-              thumbIcon: WidgetStateProperty.resolveWith<Icon?>((states) {
-                if (states.contains(WidgetState.selected)) {
-                  return const Icon(Icons.dark_mode, size: 16);
-                }
+    return Scaffold(appBar: _buildAppBar(), body: _buildBody());
+  }
 
-                return const Icon(Icons.light_mode, size: 16);
-              }),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Explore cuisines',
-            icon: const Icon(Icons.public),
-            onPressed: _isRandomLoading
-                ? null
-                : () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => AreaScreen(api: _api),
-                      ),
-                    );
-                  },
-          ),
-          IconButton(
-            tooltip: 'About',
-            icon: const Icon(Icons.info_outline),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const AboutScreen()),
-              );
-            },
-          ),
-        ],
+  // Application header.
+  AppBar _buildAppBar() {
+    return AppBar(
+      title: const Text(
+        'Chrome Plate',
+        style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: -0.8),
       ),
-      body: _buildBody(),
+      actions: [
+        Tooltip(
+          message: 'Dark mode',
+          child: Switch(
+            value: widget.isDarkMode,
+            onChanged: widget.onThemeChanged == null ? null : _changeTheme,
+            thumbIcon: WidgetStateProperty.resolveWith<Icon?>((states) {
+              if (states.contains(WidgetState.selected)) {
+                return const Icon(Icons.dark_mode, size: 16);
+              }
+
+              return const Icon(Icons.light_mode, size: 16);
+            }),
+          ),
+        ),
+
+        IconButton(
+          tooltip: 'Explore cuisines',
+          icon: const Icon(Icons.public),
+          onPressed: _isRandomLoading
+              ? null
+              : () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => AreaScreen(api: _api),
+                    ),
+                  );
+                },
+        ),
+
+        IconButton(
+          tooltip: 'About',
+          icon: const Icon(Icons.info_outline),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const AboutScreen()),
+            );
+          },
+        ),
+
+        const SizedBox(width: AppTheme.spaceXs),
+      ],
     );
   }
 
@@ -195,7 +220,9 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(_error!),
+
             const SizedBox(height: 12),
+
             ElevatedButton(
               onPressed: _loadCategories,
               child: const Text('Retry'),
@@ -209,7 +236,12 @@ class _HomeScreenState extends State<HomeScreen> {
       onRefresh: () => _loadCategories(refresh: true),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.spaceMd,
+          12,
+          AppTheme.spaceMd,
+          AppTheme.spaceLg,
+        ),
         children: [
           if (_categories.isEmpty)
             const SizedBox(
@@ -217,16 +249,17 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Center(child: Text('No categories found.')),
             )
           else ...[
-            _buildRandomMealCard(),
-
-            const SizedBox(height: 20),
-
-            const Text(
-              'Categories',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
+            _buildIntroduction(),
 
             const SizedBox(height: 12),
+
+            _buildRandomMealCard(),
+
+            const SizedBox(height: AppTheme.spaceMd),
+
+            _buildCategoryHeading(),
+
+            const SizedBox(height: AppTheme.spaceSm),
 
             _buildCategoryGrid(),
           ],
@@ -235,52 +268,111 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // Editorial introduction.
+  Widget _buildIntroduction() {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('THE RECIPE COLLECTION / 01', style: textTheme.labelSmall),
+
+        const SizedBox(height: AppTheme.spaceXs),
+
+        Text('Find your next favorite.', style: textTheme.headlineMedium),
+
+        const SizedBox(height: AppTheme.spaceXs),
+
+        Text(
+          'A little inspiration for your next meal.',
+          style: textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  // Random meal discovery card.
   Widget _buildRandomMealCard() {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF202226),
-        borderRadius: BorderRadius.circular(16),
+        color: AppTheme.charcoal,
+        borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+        border: Border.all(color: AppTheme.darkBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'DISCOVER SOMETHING NEW',
-            style: TextStyle(
-              color: Color(0xFFBFC3CA),
-              fontSize: 10,
-              letterSpacing: 1.5,
-            ),
+          Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'THE DAILY DISCOVERY',
+                      style: TextStyle(
+                        color: AppTheme.chrome,
+                        fontSize: 10,
+                        letterSpacing: 1.2,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+
+                    SizedBox(height: AppTheme.spaceXs),
+
+                    Text(
+                      'Leave it to chance.',
+                      style: TextStyle(
+                        color: AppTheme.darkText,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.6,
+                        height: 1.1,
+                      ),
+                    ),
+
+                    SizedBox(height: AppTheme.spaceXs),
+
+                    Text(
+                      'Something delicious awaits.',
+                      style: TextStyle(color: AppTheme.darkMuted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              _buildPlateGraphic(),
+            ],
           ),
 
-          const SizedBox(height: 10),
-
-          const Text(
-            'Not sure what to cook?',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 23,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 6),
-
-          const Text(
-            'Let chance choose your next meal.',
-            style: TextStyle(color: Color(0xFFBFC3CA)),
-          ),
-
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton.icon(
+            child: ElevatedButton(
               onPressed: _isRandomLoading ? null : _openRandomMeal,
-
-              icon: _isRandomLoading
-                  ? const SizedBox(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.chrome,
+                foregroundColor: AppTheme.charcoal,
+                disabledBackgroundColor: Colors.white24,
+                disabledForegroundColor: Colors.white70,
+                elevation: 0,
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+                ),
+              ),
+              child: Row(
+                children: [
+                  if (_isRandomLoading)
+                    const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
@@ -288,15 +380,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: Colors.white,
                       ),
                     )
-                  : const Icon(Icons.shuffle),
+                  else
+                    const Icon(Icons.shuffle, size: 20),
 
-              label: Text(_isRandomLoading ? 'Discovering...' : 'Surprise me'),
+                  const SizedBox(width: AppTheme.spaceSm),
 
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE4E5E8),
-                foregroundColor: const Color(0xFF202226),
-                disabledForegroundColor: Colors.white70,
-                disabledBackgroundColor: Colors.white24,
+                  Expanded(
+                    child: Text(
+                      _isRandomLoading ? 'Discovering...' : 'Surprise me',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+
+                  const Icon(Icons.arrow_outward, size: 18),
+                ],
               ),
             ),
           ),
@@ -305,59 +402,91 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildCategoryGrid() {
-    return GridView.builder(
-      shrinkWrap: true,
-      primary: false,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: _categories.length,
-
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        mainAxisExtent: 150,
+  // Decorative chrome plate.
+  Widget _buildPlateGraphic() {
+    return Container(
+      width: 76,
+      height: 76,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: AppTheme.darkMuted),
       ),
-
-      itemBuilder: (context, index) {
-        final category = _categories[index];
-
-        return Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      MealListScreen(categoryName: category.name, api: _api),
-                ),
-              );
-            },
-
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: category.imageUrl.isEmpty
-                        ? const Icon(Icons.restaurant)
-                        : Image.network(
-                            category.imageUrl,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Icon(Icons.broken_image);
-                            },
-                          ),
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  Text(category.name, textAlign: TextAlign.center),
-                ],
-              ),
-            ),
+      child: Container(
+        padding: const EdgeInsets.all(7),
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFF4F4F5),
+              Color(0xFF656A73),
+              Color(0xFFC5C8CE),
+              Color(0xFF555961),
+            ],
           ),
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppTheme.darkElevated,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppTheme.chrome, width: 0.5),
+          ),
+          child: const Icon(Icons.shuffle, color: AppTheme.chrome, size: 24),
+        ),
+      ),
+    );
+  }
+
+  // Category heading and dynamic collection count.
+  Widget _buildCategoryHeading() {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Row(
+      children: [
+        Expanded(child: Text('Categories', style: textTheme.titleLarge)),
+
+        Text('${_categories.length} collections', style: textTheme.bodySmall),
+      ],
+    );
+  }
+
+  // Responsive category grid.
+  Widget _buildCategoryGrid() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+
+        final int columns;
+
+        if (width >= 900) {
+          columns = 4;
+        } else if (width >= 600) {
+          columns = 3;
+        } else {
+          columns = 2;
+        }
+
+        return GridView.builder(
+          shrinkWrap: true,
+          primary: false,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _categories.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            mainAxisExtent: 144,
+          ),
+          itemBuilder: (context, index) {
+            final category = _categories[index];
+
+            return CategoryCard(
+              category: category,
+              onTap: () => _openCategory(category),
+            );
+          },
         );
       },
     );
