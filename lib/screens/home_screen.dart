@@ -39,9 +39,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadCategories();
   }
 
-  Future<void> _loadCategories() async {
+  Future<void> _loadCategories({bool refresh = false}) async {
     setState(() {
-      _isLoading = true;
+      _isLoading = !refresh;
       _error = null;
     });
 
@@ -139,7 +139,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Chrome Plate'),
-
         actions: [
           Tooltip(
             message: 'Dark mode',
@@ -155,7 +154,6 @@ class _HomeScreenState extends State<HomeScreen> {
               }),
             ),
           ),
-
           IconButton(
             tooltip: 'Explore cuisines',
             icon: const Icon(Icons.public),
@@ -170,7 +168,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   },
           ),
-
           IconButton(
             tooltip: 'About',
             icon: const Icon(Icons.info_outline),
@@ -208,26 +205,33 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    if (_categories.isEmpty) {
-      return const Center(child: Text('No categories found.'));
-    }
+    return RefreshIndicator(
+      onRefresh: () => _loadCategories(refresh: true),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(12),
+        children: [
+          if (_categories.isEmpty)
+            const SizedBox(
+              height: 160,
+              child: Center(child: Text('No categories found.')),
+            )
+          else ...[
+            _buildRandomMealCard(),
 
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        _buildRandomMealCard(),
+            const SizedBox(height: 20),
 
-        const SizedBox(height: 20),
+            const Text(
+              'Categories',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
 
-        const Text(
-          'Categories',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-        ),
+            const SizedBox(height: 12),
 
-        const SizedBox(height: 12),
-
-        _buildCategoryGrid(),
-      ],
+            _buildCategoryGrid(),
+          ],
+        ],
+      ),
     );
   }
 
@@ -304,6 +308,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildCategoryGrid() {
     return GridView.builder(
       shrinkWrap: true,
+      primary: false,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _categories.length,
 

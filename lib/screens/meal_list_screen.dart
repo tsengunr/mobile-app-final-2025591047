@@ -27,9 +27,9 @@ class _MealListScreenState extends State<MealListScreen> {
     _loadMeals();
   }
 
-  Future<void> _loadMeals() async {
+  Future<void> _loadMeals({bool refresh = false}) async {
     setState(() {
-      _isLoading = true;
+      _isLoading = !refresh;
       _error = null;
     });
 
@@ -82,45 +82,58 @@ class _MealListScreenState extends State<MealListScreen> {
       );
     }
 
-    if (_meals.isEmpty) {
-      return const Center(child: Text('No meals found.'));
-    }
-
-    return ListView.builder(
-      itemCount: _meals.length,
-      itemBuilder: (context, index) {
-        final meal = _meals[index];
-
-        return Card(
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: ListTile(
-            leading: SizedBox(
-              width: 60,
-              height: 60,
-              child: meal.imageUrl.isEmpty
-                  ? const Icon(Icons.restaurant)
-                  : Image.network(
-                      meal.imageUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(Icons.broken_image);
-                      },
-                    ),
-            ),
-            title: Text(meal.name),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      MealDetailScreen(mealId: meal.id, api: _api),
+    return RefreshIndicator(
+      onRefresh: () => _loadMeals(refresh: true),
+      child: _meals.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [
+                SizedBox(
+                  height: 160,
+                  child: Center(child: Text('No meals found.')),
                 ),
-              );
-            },
-          ),
-        );
-      },
+              ],
+            )
+          : ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: _meals.length,
+              itemBuilder: (context, index) {
+                final meal = _meals[index];
+
+                return Card(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  child: ListTile(
+                    leading: SizedBox(
+                      width: 60,
+                      height: 60,
+                      child: meal.imageUrl.isEmpty
+                          ? const Icon(Icons.restaurant)
+                          : Image.network(
+                              meal.imageUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return const Icon(Icons.broken_image);
+                              },
+                            ),
+                    ),
+                    title: Text(meal.name),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              MealDetailScreen(mealId: meal.id, api: _api),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
     );
   }
 }
