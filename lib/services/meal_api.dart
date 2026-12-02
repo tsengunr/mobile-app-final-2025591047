@@ -95,7 +95,6 @@ class MealApi {
     return _parseMeals(data);
   }
 
-  // Fetch a randomly selected recipe.
   Future<Meal> fetchRandomMeal() async {
     final data = await _getJson('random.php');
 
@@ -106,5 +105,38 @@ class MealApi {
     }
 
     return meals.first;
+  }
+
+  // Fetch available cuisine names.
+  Future<List<String>> fetchAreas() async {
+    final data = await _getJson('list.php', {'a': 'list'});
+
+    final items = data['meals'];
+
+    if (items is! List) {
+      throw const FormatException('Invalid areas format');
+    }
+
+    final areas = <String>{};
+
+    for (final item in items) {
+      final area = item['strArea'];
+
+      if (area is String && area.trim().isNotEmpty) {
+        areas.add(area.trim());
+      }
+    }
+
+    final result = areas.toList();
+    result.sort();
+
+    return result;
+  }
+
+  // Fetch meals belonging to a geographical area.
+  Future<List<Meal>> fetchMealsByArea(String area) async {
+    final data = await _getJson('filter.php', {'a': area});
+
+    return _parseMeals(data);
   }
 }

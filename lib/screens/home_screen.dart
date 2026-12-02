@@ -6,6 +6,7 @@ import '../services/meal_api.dart';
 import 'meal_list_screen.dart';
 import 'meal_detail_screen.dart';
 import 'about_screen.dart';
+import 'area_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.api});
@@ -112,6 +113,20 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Chrome Plate'),
         actions: [
+          IconButton(
+            tooltip: 'Explore cuisines',
+            icon: const Icon(Icons.public),
+            onPressed: _isRandomLoading
+                ? null
+                : () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => AreaScreen(api: _api),
+                      ),
+                    );
+                  },
+          ),
           IconButton(
             tooltip: 'About',
             icon: const Icon(Icons.info_outline),
