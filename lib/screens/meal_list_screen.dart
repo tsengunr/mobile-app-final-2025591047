@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/meal.dart';
 import '../services/meal_api.dart';
+import 'meal_detail_screen.dart';
 
 class MealListScreen extends StatefulWidget {
   final String categoryName;
@@ -107,6 +108,16 @@ class _MealListScreenState extends State<MealListScreen> {
                     ),
             ),
             title: Text(meal.name),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      MealDetailScreen(mealId: meal.id, api: _api),
+                ),
+              );
+            },
           ),
         );
       },
