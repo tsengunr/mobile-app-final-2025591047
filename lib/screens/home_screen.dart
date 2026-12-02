@@ -9,9 +9,16 @@ import 'about_screen.dart';
 import 'area_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.api});
-
   final MealApi? api;
+  final bool isDarkMode;
+  final Future<void> Function(bool)? onThemeChanged;
+
+  const HomeScreen({
+    super.key,
+    this.api,
+    this.isDarkMode = false,
+    this.onThemeChanged,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -58,6 +65,26 @@ class _HomeScreenState extends State<HomeScreen> {
         _error = 'Failed to load categories.';
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _changeTheme(bool value) async {
+    final callback = widget.onThemeChanged;
+
+    if (callback == null) {
+      return;
+    }
+
+    try {
+      await callback(value);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to save theme preference.')),
+      );
     }
   }
 
@@ -112,7 +139,23 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Chrome Plate'),
+
         actions: [
+          Tooltip(
+            message: 'Dark mode',
+            child: Switch(
+              value: widget.isDarkMode,
+              onChanged: widget.onThemeChanged == null ? null : _changeTheme,
+              thumbIcon: WidgetStateProperty.resolveWith<Icon?>((states) {
+                if (states.contains(WidgetState.selected)) {
+                  return const Icon(Icons.dark_mode, size: 16);
+                }
+
+                return const Icon(Icons.light_mode, size: 16);
+              }),
+            ),
+          ),
+
           IconButton(
             tooltip: 'Explore cuisines',
             icon: const Icon(Icons.public),
@@ -127,6 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   },
           ),
+
           IconButton(
             tooltip: 'About',
             icon: const Icon(Icons.info_outline),
@@ -230,6 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: _isRandomLoading ? null : _openRandomMeal,
+
               icon: _isRandomLoading
                   ? const SizedBox(
                       width: 18,
@@ -240,7 +285,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     )
                   : const Icon(Icons.shuffle),
+
               label: Text(_isRandomLoading ? 'Discovering...' : 'Surprise me'),
+
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFE4E5E8),
                 foregroundColor: const Color(0xFF202226),
@@ -259,12 +306,14 @@ class _HomeScreenState extends State<HomeScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _categories.length,
+
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
         mainAxisExtent: 150,
       ),
+
       itemBuilder: (context, index) {
         final category = _categories[index];
 
@@ -280,6 +329,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               );
             },
+
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Column(

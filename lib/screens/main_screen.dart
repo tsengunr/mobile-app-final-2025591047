@@ -7,8 +7,15 @@ import 'favorites_screen.dart';
 
 class MainScreen extends StatefulWidget {
   final MealApi? api;
+  final bool isDarkMode;
+  final Future<void> Function(bool)? onThemeChanged;
 
-  const MainScreen({super.key, this.api});
+  const MainScreen({
+    super.key,
+    this.api,
+    this.isDarkMode = false,
+    this.onThemeChanged,
+  });
 
   @override
   State<MainScreen> createState() => _MainScreenState();
@@ -25,12 +32,18 @@ class _MainScreenState extends State<MainScreen> {
         children: [
           TickerMode(
             enabled: _selectedIndex == 0,
-            child: HomeScreen(api: widget.api),
+            child: HomeScreen(
+              api: widget.api,
+              isDarkMode: widget.isDarkMode,
+              onThemeChanged: widget.onThemeChanged,
+            ),
           ),
+
           TickerMode(
             enabled: _selectedIndex == 1,
             child: SearchScreen(api: widget.api),
           ),
+
           TickerMode(
             enabled: _selectedIndex == 2,
             child: FavoritesScreen(
@@ -40,6 +53,7 @@ class _MainScreenState extends State<MainScreen> {
           ),
         ],
       ),
+
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) {
@@ -49,13 +63,16 @@ class _MainScreenState extends State<MainScreen> {
             _selectedIndex = index;
           });
         },
+
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
             label: 'Home',
           ),
+
           NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+
           NavigationDestination(
             icon: Icon(Icons.favorite_border),
             selectedIcon: Icon(Icons.favorite),
