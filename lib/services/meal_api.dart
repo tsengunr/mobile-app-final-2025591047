@@ -8,7 +8,10 @@ import '../models/meal.dart';
 class MealApi {
   static const String baseUrl = 'https://www.themealdb.com/api/json/v1/1';
 
-  // Send a GET request and decode the response.
+  final http.Client? _client;
+
+  MealApi({http.Client? client}) : _client = client;
+
   Future<Map<String, dynamic>> _getJson(
     String endpoint, [
     Map<String, String>? parameters,
@@ -16,21 +19,38 @@ class MealApi {
     final url = Uri.parse('$baseUrl/$endpoint')
         .replace(queryParameters: parameters);
 
-    final response = await http.get(url).timeout(const Duration(seconds: 15));
+    final client = _client;
+
+    final request = client == null ? http.get(url) : client.get(url);
+
+    final response = await request.timeout(const Duration(seconds: 15));
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to load data');
+      throw Exception('Failed to load data: ${response.statusCode}');
     }
 
-    return jsonDecode(response.body) as Map<String, dynamic>;
+    final data = jsonDecode(response.body);
+
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Invalid API response');
+    }
+
+    return data;
   }
 
-  // Convert a JSON meal list into Meal objects.
   List<Meal> _parseMeals(Map<String, dynamic> data) {
-    final meals = data['meals'] as List?;
+    if (!data.containsKey('meals')) {
+      throw const FormatException('Missing meals field');
+    }
+
+    final meals = data['meals'];
 
     if (meals == null) {
       return [];
+    }
+
+    if (meals is! List) {
+      throw const FormatException('Invalid meals format');
     }
 
     return meals
@@ -38,24 +58,25 @@ class MealApi {
         .toList();
   }
 
-  // Fetch all meal categories.
   Future<List<Category>> fetchCategories() async {
     final data = await _getJson('categories.php');
-    final categories = data['categories'] as List;
+    final categories = data['categories'];
+
+    if (categories is! List) {
+      throw const FormatException('Invalid categories format');
+    }
 
     return categories
         .map((json) => Category.fromJson(json as Map<String, dynamic>))
         .toList();
   }
 
-  // Fetch meals belonging to a category.
   Future<List<Meal>> fetchMealsByCategory(String category) async {
     final data = await _getJson('filter.php', {'c': category});
 
     return _parseMeals(data);
   }
 
-  // Fetch the complete recipe for one meal.
   Future<Meal> fetchMealDetails(String id) async {
     final data = await _getJson('lookup.php', {'i': id});
 
@@ -68,7 +89,6 @@ class MealApi {
     return meals.first;
   }
 
-  // Search for meals by name.
   Future<List<Meal>> searchMeals(String query) async {
     final data = await _getJson('search.php', {'s': query});
 
