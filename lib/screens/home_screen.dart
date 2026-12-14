@@ -16,12 +16,14 @@ class HomeScreen extends StatefulWidget {
   final MealApi? api;
   final bool isDarkMode;
   final Future<void> Function(bool)? onThemeChanged;
+  final bool isActive;
 
   const HomeScreen({
     super.key,
     this.api,
     this.isDarkMode = false,
     this.onThemeChanged,
+    this.isActive = true,
   });
 
   @override
@@ -36,11 +38,26 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _error;
 
   bool _isRandomLoading = false;
+  int _randomRequestId = 0;
 
   @override
   void initState() {
     super.initState();
     _loadCategories();
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.isActive && !widget.isActive) {
+      _invalidateRandomRequest();
+    }
+  }
+
+  void _invalidateRandomRequest() {
+    _randomRequestId++;
+    _isRandomLoading = false;
   }
 
   // Category loading and refreshing.
@@ -96,59 +113,68 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // Random recipe discovery.
   Future<void> _openRandomMeal() async {
-    if (_isRandomLoading) {
+    if (!mounted ||
+        !widget.isActive ||
+        _isRandomLoading ||
+        ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
+
+    final requestId = ++_randomRequestId;
 
     setState(() {
       _isRandomLoading = true;
     });
 
-    final Meal meal;
-
+    Meal? meal;
     try {
       meal = await _api.fetchRandomMeal();
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
+    } catch (_) {
+      // A failed request leaves the meal unset.
+    }
 
+    if (!mounted || requestId != _randomRequestId) {
+      return;
+    }
+
+    // Apply any tab selection that is waiting for MainScreen to rebuild.
+    await WidgetsBinding.instance.endOfFrame;
+
+    if (!mounted || requestId != _randomRequestId) {
+      return;
+    }
+
+    setState(() {
+      _isRandomLoading = false;
+    });
+
+    if (!widget.isActive || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+
+    if (meal == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Failed to load a random meal.'),
           action: SnackBarAction(label: 'Retry', onPressed: _openRandomMeal),
         ),
       );
-
-      return;
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isRandomLoading = false;
-        });
-      }
-    }
-
-    if (!mounted) {
       return;
     }
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => MealDetailScreen(mealId: meal.id, api: _api),
-      ),
-    );
+    _openPage(MealDetailScreen(mealId: meal.id, api: _api));
+  }
+
+  void _openPage(Widget page) {
+    if (_isRandomLoading) {
+      setState(_invalidateRandomRequest);
+    }
+
+    Navigator.push(context, MaterialPageRoute(builder: (context) => page));
   }
 
   void _openCategory(Category category) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            MealListScreen(categoryName: category.name, api: _api),
-      ),
-    );
+    _openPage(MealListScreen(categoryName: category.name, api: _api));
   }
 
   @override
@@ -182,26 +208,16 @@ class _HomeScreenState extends State<HomeScreen> {
         IconButton(
           tooltip: 'Explore cuisines',
           icon: const Icon(Icons.public),
-          onPressed: _isRandomLoading
-              ? null
-              : () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => AreaScreen(api: _api),
-                    ),
-                  );
-                },
+          onPressed: () {
+            _openPage(AreaScreen(api: _api));
+          },
         ),
 
         IconButton(
           tooltip: 'About',
           icon: const Icon(Icons.info_outline),
           onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const AboutScreen()),
-            );
+            _openPage(const AboutScreen());
           },
         ),
 
@@ -429,12 +445,16 @@ class _HomeScreenState extends State<HomeScreen> {
   // Category heading and dynamic collection count.
   Widget _buildCategoryHeading() {
     final textTheme = Theme.of(context).textTheme;
+    final count = _categories.length;
 
     return Row(
       children: [
         Expanded(child: Text('Categories', style: textTheme.titleLarge)),
 
-        Text('${_categories.length} collections', style: textTheme.bodySmall),
+        Text(
+          '$count ${count == 1 ? 'collection' : 'collections'}',
+          style: textTheme.bodySmall,
+        ),
       ],
     );
   }

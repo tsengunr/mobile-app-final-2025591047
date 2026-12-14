@@ -33,6 +33,7 @@ void main() {
 
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text('Chicken'), findsOneWidget);
+    expect(find.text('1 collection'), findsOneWidget);
 
     await tester.tap(
       find.descendant(

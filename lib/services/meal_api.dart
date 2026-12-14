@@ -10,7 +10,7 @@ class MealApi {
 
   final http.Client? _client;
 
-  MealApi({http.Client? client}) : _client = client;
+  MealApi({this._client});
 
   Future<Map<String, dynamic>> _getJson(
     String endpoint, [

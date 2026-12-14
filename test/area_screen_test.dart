@@ -11,6 +11,9 @@ import 'package:chrome_plate/screens/area_screen.dart';
 import 'package:chrome_plate/screens/meal_detail_screen.dart';
 
 class FakeMealApi extends MealApi {
+  FakeMealApi({this.includeSecondMeal = false});
+
+  final bool includeSecondMeal;
   String? requestedArea;
   bool shouldFail = false;
 
@@ -36,7 +39,11 @@ class FakeMealApi extends MealApi {
       return [];
     }
 
-    return const [Meal(id: '52771', name: 'Spicy Arrabiata', imageUrl: '')];
+    return [
+      const Meal(id: '52771', name: 'Spicy Arrabiata', imageUrl: ''),
+      if (includeSecondMeal)
+        const Meal(id: '1', name: 'Mushroom Risotto', imageUrl: ''),
+    ];
   }
 
   @override
@@ -123,6 +130,7 @@ void main() {
     expect(api.requestedArea, 'Italian');
 
     expect(find.text('Spicy Arrabiata'), findsOneWidget);
+    expect(find.text('1 meal found'), findsOneWidget);
 
     await tester.tap(find.text('Spicy Arrabiata'));
     await tester.pumpAndSettle();
@@ -148,7 +156,7 @@ void main() {
   });
 
   testWidgets('Area filter handles errors and retry', (tester) async {
-    final api = FakeMealApi();
+    final api = FakeMealApi(includeSecondMeal: true);
     api.shouldFail = true;
 
     await tester.pumpWidget(MaterialApp(home: AreaScreen(api: api)));
@@ -170,5 +178,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Spicy Arrabiata'), findsOneWidget);
+    expect(find.text('2 meals found'), findsOneWidget);
   });
 }

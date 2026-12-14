@@ -156,7 +156,7 @@ void main() {
 
     expect(find.text(testMeal.name), findsOneWidget);
 
-    expect(find.text('1 saved recipes'), findsOneWidget);
+    expect(find.text('1 saved recipe'), findsOneWidget);
 
     // Open the saved recipe.
     await openRecipe(tester);
@@ -175,6 +175,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No favorites yet.'), findsOneWidget);
+    expect(find.text('0 saved recipes'), findsOneWidget);
 
     expect(find.text(testMeal.name), findsNothing);
 

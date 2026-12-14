@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/meal_api.dart';
+
 import 'home_screen.dart';
 import 'search_screen.dart';
 import 'favorites_screen.dart';
@@ -36,6 +37,7 @@ class _MainScreenState extends State<MainScreen> {
               api: widget.api,
               isDarkMode: widget.isDarkMode,
               onThemeChanged: widget.onThemeChanged,
+              isActive: _selectedIndex == 0,
             ),
           ),
 
@@ -63,7 +65,6 @@ class _MainScreenState extends State<MainScreen> {
             _selectedIndex = index;
           });
         },
-
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),

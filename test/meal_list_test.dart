@@ -8,6 +8,9 @@ import 'package:chrome_plate/screens/meal_list_screen.dart';
 import 'package:chrome_plate/services/meal_api.dart';
 
 class FakeMealApi extends MealApi {
+  FakeMealApi({this.includeSecondMeal = false});
+
+  final bool includeSecondMeal;
   String? requestedCategory;
   bool shouldFail = false;
 
@@ -31,8 +34,10 @@ class FakeMealApi extends MealApi {
       throw Exception('Network error');
     }
 
-    return const [
-      Meal(id: '52772', name: 'Teriyaki Chicken Casserole', imageUrl: ''),
+    return [
+      const Meal(id: '52772', name: 'Teriyaki Chicken Casserole', imageUrl: ''),
+      if (includeSecondMeal)
+        const Meal(id: '1', name: 'Chicken Soup', imageUrl: ''),
     ];
   }
 }
@@ -51,6 +56,7 @@ void main() {
     expect(find.byType(MealListScreen), findsOneWidget);
     expect(api.requestedCategory, 'Chicken');
     expect(find.text('Teriyaki Chicken Casserole'), findsOneWidget);
+    expect(find.text('1 recipe found'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -59,7 +65,7 @@ void main() {
   });
 
   testWidgets('Meal list handles errors and retry', (tester) async {
-    final api = FakeMealApi();
+    final api = FakeMealApi(includeSecondMeal: true);
     api.shouldFail = true;
 
     await tester.pumpWidget(
@@ -79,5 +85,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Teriyaki Chicken Casserole'), findsOneWidget);
+    expect(find.text('2 recipes found'), findsOneWidget);
   });
 }

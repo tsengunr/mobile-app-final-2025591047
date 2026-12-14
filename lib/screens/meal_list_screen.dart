@@ -117,6 +117,8 @@ class _MealListScreenState extends State<MealListScreen> {
   }
 
   Widget _buildHeader() {
+    final count = _meals.length;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: AppTheme.spaceLg),
       child: SectionHeader(
@@ -124,7 +126,7 @@ class _MealListScreenState extends State<MealListScreen> {
             'THE COLLECTION / '
             '${widget.categoryName.toUpperCase()}',
         title: '${widget.categoryName} recipes.',
-        subtitle: '${_meals.length} recipes found',
+        subtitle: '$count ${count == 1 ? 'recipe' : 'recipes'} found',
       ),
     );
   }

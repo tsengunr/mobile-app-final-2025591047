@@ -5,8 +5,8 @@ import '../theme/app_theme.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  static const String studentName = 'YOUR NAME';
-  static const String studentId = 'YOUR STUDENT ID';
+  static const String studentName = 'Bayarsaikhan Tsenguun';
+  static const String studentId = '2025591047';
 
   @override
   Widget build(BuildContext context) {

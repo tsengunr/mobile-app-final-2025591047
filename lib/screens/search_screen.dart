@@ -171,19 +171,21 @@ class _SearchScreenState extends State<SearchScreen> {
       );
     }
 
+    final count = _meals.length;
+
     return ListView.builder(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
 
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
 
-      itemCount: _meals.length + 1,
+      itemCount: count + 1,
 
       itemBuilder: (context, index) {
         if (index == 0) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
-              '${_meals.length} results for "$_lastQuery"',
+              '$count ${count == 1 ? 'result' : 'results'} for "$_lastQuery"',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           );

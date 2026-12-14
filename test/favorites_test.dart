@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:chrome_plate/models/category.dart';
 import 'package:chrome_plate/models/meal.dart';
+import 'package:chrome_plate/screens/favorites_screen.dart';
 import 'package:chrome_plate/services/favorites_storage.dart';
 import 'package:chrome_plate/services/meal_api.dart';
 import 'package:chrome_plate/screens/main_screen.dart';
@@ -43,6 +44,24 @@ class FakeMealApi extends MealApi {
 }
 
 void main() {
+  test('Overlapping favorite changes preserve both recipes', () async {
+    const firstMeal = Meal(id: '1', name: 'First recipe', imageUrl: '');
+    const secondMeal = Meal(id: '2', name: 'Second recipe', imageUrl: '');
+
+    expect(
+      await Future.wait([
+        FavoritesStorage().toggleFavorite(firstMeal),
+        FavoritesStorage().toggleFavorite(secondMeal),
+      ]),
+      [true, true],
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final favorites = await FavoritesStorage().loadFavorites();
+    expect(favorites.map((meal) => meal.id), unorderedEquals(['1', '2']));
+  });
+
   test('Favorites can be saved, loaded and removed', () async {
     final storage = FavoritesStorage();
 
@@ -70,6 +89,24 @@ void main() {
 
     expect(await newStorage.toggleFavorite(meal), isFalse);
     expect(await storage.loadFavorites(), isEmpty);
+  });
+
+  testWidgets('Favorites displays the count for two saved recipes', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'favorite_meals': [
+        '{"idMeal":"1","strMeal":"Chicken Soup","strMealThumb":""}',
+        '{"idMeal":"2","strMeal":"Roast Chicken","strMealThumb":""}',
+      ],
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: FavoritesScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 saved recipes'), findsOneWidget);
+    expect(find.text('Chicken Soup'), findsOneWidget);
+    expect(find.text('Roast Chicken'), findsOneWidget);
   });
 
   testWidgets('Favorites synchronize between screens', (tester) async {

@@ -157,6 +157,7 @@ class _AreaScreenState extends State<AreaScreen> {
 
   Widget _buildHeader() {
     final textTheme = Theme.of(context).textTheme;
+    final count = _meals.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,7 +179,10 @@ class _AreaScreenState extends State<AreaScreen> {
         const SizedBox(height: AppTheme.spaceLg),
 
         if (_meals.isNotEmpty && !_isLoadingMeals && _mealsError == null) ...[
-          Text('${_meals.length} meals found', style: textTheme.bodySmall),
+          Text(
+            '$count ${count == 1 ? 'meal' : 'meals'} found',
+            style: textTheme.bodySmall,
+          ),
 
           const SizedBox(height: 12),
         ],

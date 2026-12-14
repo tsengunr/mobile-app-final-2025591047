@@ -108,10 +108,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       return ErrorView(message: _error!, onRetry: _loadFavorites);
     }
 
+    final count = _favorites.length;
+
     return ListView.builder(
       padding: const EdgeInsets.all(AppTheme.spaceMd),
 
-      itemCount: _favorites.isEmpty ? 2 : _favorites.length + 1,
+      itemCount: count == 0 ? 2 : count + 1,
 
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -120,7 +122,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             child: SectionHeader(
               label: 'YOUR PERSONAL COLLECTION',
               title: 'Saved for later.',
-              subtitle: '${_favorites.length} saved recipes',
+              subtitle: '$count saved ${count == 1 ? 'recipe' : 'recipes'}',
             ),
           );
         }

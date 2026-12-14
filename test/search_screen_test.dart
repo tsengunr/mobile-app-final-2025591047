@@ -7,6 +7,9 @@ import 'package:chrome_plate/screens/meal_detail_screen.dart';
 import 'package:chrome_plate/services/meal_api.dart';
 
 class FakeMealApi extends MealApi {
+  FakeMealApi({this.includeSecondMeal = false});
+
+  final bool includeSecondMeal;
   String? requestedQuery;
   String? requestedId;
   bool shouldFail = false;
@@ -23,8 +26,10 @@ class FakeMealApi extends MealApi {
       return [];
     }
 
-    return const [
-      Meal(id: '52772', name: 'Teriyaki Chicken Casserole', imageUrl: ''),
+    return [
+      const Meal(id: '52772', name: 'Teriyaki Chicken Casserole', imageUrl: ''),
+      if (includeSecondMeal)
+        const Meal(id: '1', name: 'Chicken Soup', imageUrl: ''),
     ];
   }
 
@@ -60,6 +65,7 @@ void main() {
     expect(api.requestedQuery, 'Chicken');
 
     expect(find.text('Teriyaki Chicken Casserole'), findsOneWidget);
+    expect(find.text('1 result for "Chicken"'), findsOneWidget);
 
     await tester.tap(find.text('Teriyaki Chicken Casserole'));
 
@@ -83,7 +89,7 @@ void main() {
   });
 
   testWidgets('Search handles errors and retry', (tester) async {
-    final api = FakeMealApi();
+    final api = FakeMealApi(includeSecondMeal: true);
     api.shouldFail = true;
 
     await tester.pumpWidget(MaterialApp(home: SearchScreen(api: api)));
@@ -101,6 +107,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Teriyaki Chicken Casserole'), findsOneWidget);
+    expect(find.text('2 results for "Chicken"'), findsOneWidget);
   });
 
   testWidgets('Blank search does not call API', (tester) async {

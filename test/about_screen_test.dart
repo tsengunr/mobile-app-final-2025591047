@@ -24,11 +24,14 @@ void main() {
     expect(find.text(AboutScreen.studentName), findsOneWidget);
 
     expect(find.text('Student ID: ${AboutScreen.studentId}'), findsOneWidget);
+    expect(find.text('YOUR NAME'), findsNothing);
+    expect(find.text('Student ID: YOUR STUDENT ID'), findsNothing);
 
     expect(find.text('Kyungsung University'), findsOneWidget);
     expect(find.text('Flutter & Dart'), findsOneWidget);
     expect(find.text('TheMealDB API'), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
+    expect(find.byIcon(Icons.person_outline), findsNothing);
   });
 
   testWidgets('Home screen opens About screen', (tester) async {
