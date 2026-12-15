@@ -42,13 +42,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
     final query = input.trim();
 
-    if (query.isEmpty) {
-      setState(() {
-        _meals = [];
-        _error = null;
-        _lastQuery = '';
-      });
-
+    if (query.length < 3) {
       return;
     }
 
@@ -132,6 +126,15 @@ class _SearchScreenState extends State<SearchScreen> {
       controller: _controller,
       enabled: !_isLoading,
       textInputAction: TextInputAction.search,
+      onChanged: (input) {
+        setState(() {
+          if (input.trim().length < 3) {
+            _meals = [];
+            _error = null;
+            _lastQuery = '';
+          }
+        });
+      },
       onSubmitted: _search,
       decoration: InputDecoration(
         labelText: 'Meal name',
@@ -147,6 +150,14 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildResults() {
+    if (_controller.text.trim().length < 3) {
+      return _buildEmptyState(
+        Icons.search,
+        'Type at least 3 letters',
+        'Your next favorite recipe is waiting.',
+      );
+    }
+
     if (_isLoading) {
       return const LoadingView();
     }
